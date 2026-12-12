@@ -1,0 +1,410 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5ff">
+<title>表情星球 | 专属动态表情收藏馆</title>
+<style>
+:root{
+ --bg:#f7f5ff;--surface:#fff;--text:#302b43;
+ --muted:#888198;--accent:#8068c7;--soft:#eee8ff;
+ --border:#ebe6f3;--shadow:0 8px 30px #46346b0c;
+}
+body.dark{
+ --bg:#171522;--surface:#242132;--text:#f4efff;
+ --muted:#aaa1bc;--accent:#b6a0ff;--soft:#39304f;
+ --border:#393348;--shadow:0 8px 30px #0003;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+ transition:background .2s,color .2s;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.hero{
+ text-align:center;padding:45px 16px 36px;
+ background:linear-gradient(130deg,#e9e1ff,#fce8f1,#e2f3ff);
+ color:#493b78;
+}
+body.dark .hero{
+ background:linear-gradient(130deg,#302747,#412b43,#24354b);
+ color:#f4eaff;
+}
+.logo{font-size:43px}
+h1{font-size:34px;margin:5px 0 8px}
+.subtitle{font-size:14px;opacity:.8}
+.hero-count{margin-top:17px;font-size:13px;opacity:.8}
+main{max-width:1180px;margin:auto;padding:22px 16px 50px}
+.toolbar{
+ display:flex;gap:9px;align-items:center;flex-wrap:wrap;
+ margin-bottom:15px;
+}
+.searchbox{position:relative;flex:1;min-width:190px}
+.searchbox input{
+ width:100%;padding:13px 15px 13px 40px;
+ border:1px solid var(--border);border-radius:14px;
+ background:var(--surface);color:var(--text);outline:none;
+}
+.searchbox span{position:absolute;left:14px;top:12px}
+.btn{
+ border:0;border-radius:12px;padding:12px 15px;
+ background:var(--soft);color:var(--text);
+}
+.btn.primary{background:var(--accent);color:white}
+.btn.active{background:var(--accent);color:white}
+.filters{
+ display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;
+}
+.status{
+ display:flex;justify-content:space-between;gap:10px;
+ flex-wrap:wrap;font-size:13px;color:var(--muted);
+ margin:17px 2px;
+}
+.grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.card{
+ background:var(--surface);border:1px solid var(--border);
+ border-radius:16px;padding:9px;box-shadow:var(--shadow);
+ min-width:0;overflow:hidden;
+}
+.image-wrap{
+ position:relative;background:var(--bg);border-radius:11px;
+ overflow:hidden;
+}
+.card img{
+ display:block;width:100%;height:150px;
+ object-fit:contain;cursor:zoom-in;
+}
+.heart{
+ position:absolute;right:7px;top:7px;
+ width:34px;height:34px;border:0;border-radius:50%;
+ background:#ffffffdf;color:#71647e;font-size:19px;
+}
+.heart.on{color:#ed5794}
+.card-bottom{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:5px;padding:10px 3px 3px;
+}
+.filename{
+ font-size:12px;overflow-wrap:anywhere;
+ color:var(--text);min-width:0;
+}
+.open-small{
+ border:0;background:var(--soft);color:var(--text);
+ border-radius:9px;padding:7px 9px;flex-shrink:0;
+}
+.load-more{
+ display:block;margin:25px auto;
+}
+.empty,.loading{
+ text-align:center;padding:55px 15px;color:var(--muted);
+}
+footer{
+ text-align:center;padding:30px 15px;
+ color:var(--muted);font-size:12px;
+ border-top:1px solid var(--border);
+}
+.modal{
+ position:fixed;inset:0;background:#100d1ceF;
+ display:none;align-items:center;justify-content:center;
+ padding:15px;z-index:20;
+}
+.modal.show{display:flex}
+.modal-box{
+ width:min(520px,100%);background:var(--surface);
+ border-radius:20px;padding:15px;
+}
+.modal-box img{
+ width:100%;height:min(57vh,500px);
+ object-fit:contain;background:var(--bg);
+ border-radius:12px;
+}
+.modal-name{
+ padding:12px 2px;color:var(--text);
+ overflow-wrap:anywhere;font-size:14px;
+}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap}
+.modal-actions a,.modal-actions button{
+ flex:1;text-align:center;text-decoration:none;
+ border:0;border-radius:11px;padding:12px 7px;
+ background:var(--soft);color:var(--text);
+ font-size:13px;
+}
+.modal-actions .primary{background:var(--accent);color:white}
+@media(min-width:650px){
+ .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+ .card img{height:185px}
+}
+@media(min-width:1000px){
+ .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+ <div class="logo">🌟</div>
+ <h1>表情星球</h1>
+ <div class="subtitle">收集快乐，分享每一个有趣瞬间</div>
+ <div class="hero-count" id="heroCount">正在探索星球...</div>
+</header>
+
+<main>
+ <div class="toolbar">
+  <div class="searchbox">
+   <span>🔍</span>
+   <input id="search" type="search" placeholder="搜索表情包名称...">
+  </div>
+  <button class="btn primary" id="random">🎲 随机</button>
+  <button class="btn" id="theme">🌙</button>
+ </div>
+
+ <div class="filters">
+  <button class="btn active" data-filter="all">🌟 全部表情</button>
+  <button class="btn" data-filter="favorite">❤️ 我的收藏</button>
+ </div>
+
+ <div class="status">
+  <span id="resultCount">正在加载...</span>
+  <span id="pageInfo"></span>
+ </div>
+
+ <div class="grid" id="grid"></div>
+ <div class="empty" id="empty" hidden>
+  <div style="font-size:35px">🪐</div>
+  没有找到相关表情包
+ </div>
+ <div class="loading" id="loading">正在连接表情星球...</div>
+ <button class="btn primary load-more" id="more" hidden>加载更多表情包</button>
+ <button class="btn load-more" id="retry" hidden>重新加载</button>
+</main>
+
+<footer>
+ 🌟 表情星球 · 专属动态表情收藏馆
+ <br><br>
+ Made with care
+</footer>
+
+<div class="modal" id="modal">
+ <div class="modal-box">
+  <img id="preview" alt="表情包预览">
+  <div class="modal-name" id="previewName"></div>
+  <div class="modal-actions">
+   <a class="primary" id="original" target="_blank" rel="noopener">打开原图</a>
+   <a id="download" target="_blank" rel="noopener">下载图片</a>
+   <button id="copy">复制链接</button>
+   <button id="close">关闭</button>
+  </div>
+ </div>
+</div>
+
+<script>
+const OWNER="gjl7777777772026-cmyk";
+const REPO="my-sticker-gallery";
+const BRANCH="main";
+const PAGE_SIZE=36;
+
+const $=id=>document.getElementById(id);
+let all=[];
+let filtered=[];
+let shown=0;
+let filterMode="all";
+let current=null;
+
+let favorites=new Set();
+try{
+ favorites=new Set(JSON.parse(localStorage.getItem("sticker-favorites")||"[]"));
+}catch(e){favorites=new Set();}
+
+function saveFavorites(){
+ try{
+  localStorage.setItem("sticker-favorites",JSON.stringify([...favorites]));
+ }catch(e){}
+}
+
+function imageUrl(path){
+ return "https://raw.githubusercontent.com/"+OWNER+"/"+REPO+
+ "/"+BRANCH+"/"+path.split("/").map(encodeURIComponent).join("/");
+}
+
+async function loadStickers(){
+ $("loading").hidden=false;
+ $("retry").hidden=true;
+ $("loading").textContent="正在读取你的表情包...";
+ try{
+  const url="https://api.github.com/repos/"+OWNER+"/"+REPO+
+   "/git/trees/"+BRANCH+"?recursive=1";
+  const response=await fetch(url,{
+   headers:{"Accept":"application/vnd.github+json"}
+  });
+  if(!response.ok){
+   throw new Error(response.status===403||response.status===429
+    ?"GitHub 暂时限制了读取请求，请稍后重试。"
+    :"读取仓库失败，HTTP "+response.status);
+  }
+  const data=await response.json();
+  if(data.truncated)throw new Error("仓库文件列表过长，无法完整读取。");
+
+  all=data.tree
+   .filter(x=>x.type==="blob"&&x.path.toLowerCase().endsWith(".gif"))
+   .map(x=>({
+    name:x.path.split("/").pop(),
+    path:x.path,
+    url:imageUrl(x.path)
+   }))
+   .sort((a,b)=>a.name.localeCompare(b.name,"zh-CN"));
+
+  $("heroCount").textContent="✨ 已收藏 "+all.length+" 张动态表情";
+  $("loading").hidden=true;
+  applyFilter();
+ }catch(error){
+  $("loading").textContent=error.message;
+  $("retry").hidden=false;
+ }
+}
+
+function applyFilter(){
+ const q=$("search").value.trim().toLowerCase();
+ filtered=all.filter(item=>{
+  const matchesName=item.name.toLowerCase().includes(q);
+  const matchesFavorite=filterMode==="all"||favorites.has(item.path);
+  return matchesName&&matchesFavorite;
+ });
+ shown=0;
+ $("grid").innerHTML="";
+ renderMore();
+}
+
+function renderMore(){
+ const batch=filtered.slice(shown,shown+PAGE_SIZE);
+ batch.forEach(item=>{
+  const card=document.createElement("article");
+  card.className="card";
+
+  const wrap=document.createElement("div");
+  wrap.className="image-wrap";
+
+  const img=document.createElement("img");
+  img.src=item.url;
+  img.alt=item.name;
+  img.loading="lazy";
+  img.decoding="async";
+  img.addEventListener("click",()=>openPreview(item));
+
+  const heart=document.createElement("button");
+  heart.className="heart"+(favorites.has(item.path)?" on":"");
+  heart.textContent=favorites.has(item.path)?"♥":"♡";
+  heart.title="收藏";
+  heart.addEventListener("click",()=>{
+   if(favorites.has(item.path))favorites.delete(item.path);
+   else favorites.add(item.path);
+   saveFavorites();
+   if(filterMode==="favorite")applyFilter();
+   else heart.classList.toggle("on",favorites.has(item.path));
+   heart.textContent=favorites.has(item.path)?"♥":"♡";
+  });
+
+  wrap.append(img,heart);
+
+  const bottom=document.createElement("div");
+  bottom.className="card-bottom";
+
+  const name=document.createElement("div");
+  name.className="filename";
+  name.textContent=item.name;
+
+  const open=document.createElement("button");
+  open.className="open-small";
+  open.textContent="查看";
+  open.addEventListener("click",()=>openPreview(item));
+
+  bottom.append(name,open);
+  card.append(wrap,bottom);
+  $("grid").append(card);
+ });
+
+ shown+=batch.length;
+ $("resultCount").textContent="找到 "+filtered.length+" 张 · 已显示 "+shown+" 张";
+ $("pageInfo").textContent="每次加载 "+PAGE_SIZE+" 张";
+ $("more").hidden=shown>=filtered.length;
+ $("empty").hidden=filtered.length!==0;
+}
+
+function openPreview(item){
+ current=item;
+ $("preview").src=item.url;
+ $("previewName").textContent=item.name;
+ $("original").href=item.url;
+ $("download").href=item.url;
+ $("download").download=item.name;
+ $("modal").classList.add("show");
+}
+
+function closePreview(){
+ $("modal").classList.remove("show");
+ $("preview").src="";
+}
+
+$("search").addEventListener("input",applyFilter);
+$("more").addEventListener("click",renderMore);
+$("retry").addEventListener("click",loadStickers);
+$("close").addEventListener("click",closePreview);
+
+$("modal").addEventListener("click",e=>{
+ if(e.target===$("modal"))closePreview();
+});
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")closePreview();
+});
+
+document.querySelectorAll("[data-filter]").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  filterMode=btn.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(b=>
+   b.classList.toggle("active",b===btn));
+  applyFilter();
+ });
+});
+
+$("random").addEventListener("click",()=>{
+ if(!filtered.length){
+  alert("目前没有可以抽取的表情包");
+  return;
+ }
+ openPreview(filtered[Math.floor(Math.random()*filtered.length)]);
+});
+
+$("theme").addEventListener("click",()=>{
+ document.body.classList.toggle("dark");
+ const dark=document.body.classList.contains("dark");
+ $("theme").textContent=dark?"☀️":"🌙";
+ try{localStorage.setItem("sticker-theme",dark?"dark":"light");}catch(e){}
+});
+
+try{
+ if(localStorage.getItem("sticker-theme")==="dark"){
+  document.body.classList.add("dark");
+  $("theme").textContent="☀️";
+ }
+}catch(e){}
+
+$("copy").addEventListener("click",async()=>{
+ if(!current)return;
+ try{
+  await navigator.clipboard.writeText(current.url);
+  $("copy").textContent="已复制！";
+ }catch(e){
+  window.prompt("请复制图片链接",current.url);
+ }
+});
+
+loadStickers();
+</script>
+</body>
+</html>
